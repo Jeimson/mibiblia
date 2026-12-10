@@ -12,4 +12,5 @@ yarn-error.log*
 next-env.d.ts
 *.tsbuildinfo
 .agents/
+/.netlify/
 /opencode.jsonc

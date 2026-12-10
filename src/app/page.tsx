@@ -87,11 +87,15 @@ export default function Home() {
     setChapterError("");
 
     fetch(`/api/books/${bookSlug}?chapter=${chapterNumber}`, {
+      cache: "no-store",
       signal: controller.signal,
     })
       .then(async (response) => {
         const data = (await response.json()) as ChapterResponse & { error?: string };
         if (!response.ok) throw new Error(data.error ?? "No se pudo cargar el capítulo.");
+        if (data.book.slug !== bookSlug || data.chapter.number !== chapterNumber) {
+          throw new Error("La respuesta no corresponde al capítulo elegido. Inténtalo de nuevo.");
+        }
         return data;
       })
       .then(setChapterData)

@@ -6,6 +6,16 @@ import { library } from "@/lib/bible";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function jsonNoStore(body: unknown, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "private, no-store, no-cache, max-age=0, must-revalidate",
+      "Netlify-CDN-Cache-Control": "no-store",
+    },
+  });
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ slug: string }> },
@@ -15,7 +25,7 @@ export async function GET(
   const chapterNumber = Number(new URL(request.url).searchParams.get("chapter"));
 
   if (!book) {
-    return NextResponse.json({ error: "No encontramos ese libro." }, { status: 404 });
+    return jsonNoStore({ error: "No encontramos ese libro." }, 404);
   }
 
   if (
@@ -23,10 +33,7 @@ export async function GET(
     chapterNumber < 1 ||
     chapterNumber > book.chapterCount
   ) {
-    return NextResponse.json(
-      { error: "El capítulo solicitado no existe." },
-      { status: 400 },
-    );
+    return jsonNoStore({ error: "El capítulo solicitado no existe." }, 400);
   }
 
   try {
@@ -39,21 +46,15 @@ export async function GET(
     const chapter = content.chapters.find((item) => item.number === chapterNumber);
 
     if (!chapter) {
-      return NextResponse.json(
+      return jsonNoStore(
         { error: "No encontramos ese capítulo en la fuente de lectura." },
-        { status: 404 },
+        404,
       );
     }
 
-    return NextResponse.json(
-      { book: { slug: content.slug, name: content.name }, chapter },
-      { headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } },
-    );
+    return jsonNoStore({ book: { slug: content.slug, name: content.name }, chapter });
   } catch (error) {
     console.error("Could not read Bible chapter:", error);
-    return NextResponse.json(
-      { error: "No se pudo cargar el texto. Inténtalo de nuevo." },
-      { status: 500 },
-    );
+    return jsonNoStore({ error: "No se pudo cargar el texto. Inténtalo de nuevo." }, 500);
   }
 }

@@ -304,10 +304,17 @@ export default function Home() {
           </div>
           <div className="book-groups">
             {groupedBooks.map((testament) => (
-              <section className="testament-group" key={testament.key}>
+              <section
+                className={`testament-group testament-${testament.key.toLowerCase()}`}
+                key={testament.key}
+              >
                 <h3>{testament.label}</h3>
-                {testament.genres.map((genre) => (
-                  <div className="genre-group" key={genre}>
+                {testament.genres.map((genre, genreIndex) => (
+                  <div
+                    className="genre-group"
+                    data-tone={genreIndex % 6}
+                    key={genre}
+                  >
                     <h4>{genre}</h4>
                     <ul>
                       {books
@@ -318,6 +325,7 @@ export default function Home() {
                         .map((book) => (
                           <li key={book.slug}>
                             <button
+                              aria-label={`${book.name}, ${book.chapterCount} capítulos`}
                               aria-current={book.slug === bookSlug ? "page" : undefined}
                               className={`book-link${book.slug === bookSlug ? " is-active" : ""}`}
                               onClick={() => selectBook(book)}
@@ -360,16 +368,47 @@ export default function Home() {
               </button>
               {mobileBooksOpen && (
                 <div className="mobile-book-menu" id="mobile-book-list">
-                  {books.map((book) => (
-                    <button
-                      aria-current={book.slug === bookSlug ? "page" : undefined}
-                      className={book.slug === bookSlug ? "is-active" : ""}
-                      key={book.slug}
-                      onClick={() => selectBook(book)}
-                      type="button"
+                  {groupedBooks.map((testament) => (
+                    <section
+                      className={`mobile-testament testament-${testament.key.toLowerCase()}`}
+                      key={testament.key}
                     >
-                      {book.name}
-                    </button>
+                      <h3>{testament.label}</h3>
+                      {testament.genres.map((genre, genreIndex) => (
+                        <div
+                          className="mobile-genre"
+                          data-tone={genreIndex % 6}
+                          key={genre}
+                        >
+                          <h4>{genre}</h4>
+                          {books
+                            .filter(
+                              (book) =>
+                                book.testament === testament.key &&
+                                book.genre === genre,
+                            )
+                            .map((book) => (
+                              <button
+                                aria-label={`${book.name}, ${book.chapterCount} capítulos`}
+                                aria-current={
+                                  book.slug === bookSlug ? "page" : undefined
+                                }
+                                className={
+                                  book.slug === bookSlug
+                                    ? "mobile-book-button is-active"
+                                    : "mobile-book-button"
+                                }
+                                key={book.slug}
+                                onClick={() => selectBook(book)}
+                                type="button"
+                              >
+                                <span>{book.name}</span>
+                                <span className="book-link-count">{book.chapterCount}</span>
+                              </button>
+                            ))}
+                        </div>
+                      ))}
+                    </section>
                   ))}
                 </div>
               )}

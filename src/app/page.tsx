@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  ArrowLeft,
   BookOpen,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Feather,
+  House,
+  History,
   Search,
   X,
 } from "lucide-react";
@@ -25,7 +27,14 @@ type ChapterResponse = {
   chapter: BibleChapter;
 };
 
+type RecentChapter = {
+  slug: string;
+  chapter: number;
+};
+
 const books = library.books as BibleBook[];
+const RECENT_CHAPTERS_KEY = "lumbre:recent-chapters";
+const RECENT_CHAPTERS_LIMIT = 15;
 const testaments = [
   { key: "AT", label: "Antiguo Testamento" },
   { key: "NT", label: "Nuevo Testamento" },
@@ -59,8 +68,14 @@ export default function Home() {
   const [searchError, setSearchError] = useState("");
   const [searchMoreError, setSearchMoreError] = useState("");
   const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
-  const [mobileBooksOpen, setMobileBooksOpen] = useState(false);
+  const [readingChapter, setReadingChapter] = useState(false);
+  const [chapterDialogBook, setChapterDialogBook] = useState<BibleBook | null>(null);
+  const [recentChapters, setRecentChapters] = useState<RecentChapter[]>([]);
+  const [recentChaptersLoaded, setRecentChaptersLoaded] = useState(false);
+  const [recentStorageError, setRecentStorageError] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const chapterDialogRef = useRef<HTMLDialogElement>(null);
+  const chapterHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const selectedBook = useMemo(
     () => books.find((book) => book.slug === bookSlug) ?? books[0],
@@ -80,6 +95,85 @@ export default function Home() {
       })),
     [],
   );
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(RECENT_CHAPTERS_KEY);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (!Array.isArray(parsed)) {
+          throw new Error("El historial guardado no tiene el formato esperado.");
+        }
+
+        const savedItems: unknown[] = parsed;
+        const seen = new Set<string>();
+        const valid = savedItems.filter((item): item is RecentChapter => {
+          if (
+            typeof item !== "object" ||
+            item === null ||
+            !("slug" in item) ||
+            !("chapter" in item) ||
+            typeof item.slug !== "string" ||
+            typeof item.chapter !== "number" ||
+            !Number.isInteger(item.chapter)
+          ) {
+            return false;
+          }
+          const book = books.find((candidate) => candidate.slug === item.slug);
+          const key = `${item.slug}-${item.chapter}`;
+          if (
+            !book ||
+            item.chapter < 1 ||
+            item.chapter > book.chapterCount ||
+            seen.has(key)
+          ) {
+            return false;
+          }
+          seen.add(key);
+          return true;
+        });
+        setRecentChapters(valid.slice(0, RECENT_CHAPTERS_LIMIT));
+      }
+    } catch {
+      setRecentStorageError("No pudimos leer el historial guardado en este dispositivo.");
+    }
+    setRecentChaptersLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!recentChaptersLoaded) return;
+    try {
+      window.localStorage.setItem(
+        RECENT_CHAPTERS_KEY,
+        JSON.stringify(recentChapters),
+      );
+      setRecentStorageError("");
+    } catch {
+      setRecentStorageError("No pudimos guardar el historial en este dispositivo.");
+    }
+  }, [recentChapters, recentChaptersLoaded]);
+
+  useEffect(() => {
+    const dialog = chapterDialogRef.current;
+    if (!dialog) return;
+
+    if (chapterDialogBook && !dialog.open) {
+      dialog.showModal();
+      dialog
+        .querySelector<HTMLButtonElement>("[data-initial-focus]")
+        ?.focus();
+    } else if (!chapterDialogBook && dialog.open) {
+      dialog.close();
+    }
+  }, [chapterDialogBook]);
+
+  useEffect(() => {
+    if (!readingChapter) return;
+    const frame = window.requestAnimationFrame(() => {
+      chapterHeadingRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [readingChapter]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -228,12 +322,46 @@ export default function Home() {
     return () => window.cancelAnimationFrame(frame);
   }, [bookSlug, chapterData, chapterNumber, selectedVerse]);
 
-  const selectBook = useCallback((book: BibleBook) => {
-    setBookSlug(book.slug);
-    setChapterNumber(1);
-    setSelectedVerse(null);
-    setMobileBooksOpen(false);
+  const rememberChapter = useCallback((book: BibleBook, chapter: number) => {
+    setRecentChapters((current) => [
+      { slug: book.slug, chapter },
+      ...current.filter(
+        (item) => item.slug !== book.slug || item.chapter !== chapter,
+      ),
+    ].slice(0, RECENT_CHAPTERS_LIMIT));
   }, []);
+
+  const selectChapter = useCallback((
+    book: BibleBook,
+    chapter: number,
+    verse: number | null = null,
+  ) => {
+    setBookSlug(book.slug);
+    setChapterNumber(chapter);
+    setSelectedVerse(verse);
+    setReadingChapter(true);
+    setChapterDialogBook(null);
+    rememberChapter(book, chapter);
+  }, [rememberChapter]);
+
+  const selectBook = useCallback((book: BibleBook) => {
+    setChapterDialogBook(book);
+  }, []);
+
+  const returnToBooks = useCallback(() => {
+    setReadingChapter(false);
+    setSelectedVerse(null);
+    setChapterDialogBook(null);
+  }, []);
+
+  const goHome = useCallback(() => {
+    returnToBooks();
+    setSearchText("");
+    setSearchResults([]);
+    setSearchTotal(0);
+    setSearchError("");
+    setSearchMoreError("");
+  }, [returnToBooks]);
 
   const clearSearch = () => {
     setSearchText("");
@@ -245,13 +373,12 @@ export default function Home() {
   };
 
   const openSearchResult = (result: SearchResult) => {
-    setBookSlug(result.slug);
-    setChapterNumber(result.chapter);
-    setSelectedVerse(result.verse);
+    const book = books.find((candidate) => candidate.slug === result.slug);
+    if (!book) return;
+    selectChapter(book, result.chapter, result.verse);
     setSearchText("");
     setSearchResults([]);
     setSearchError("");
-    setMobileBooksOpen(false);
   };
 
   const moveChapter = (direction: -1 | 1) => {
@@ -259,17 +386,17 @@ export default function Home() {
     const targetChapter = chapterNumber + direction;
 
     if (targetChapter >= 1 && targetChapter <= selectedBook.chapterCount) {
-      setChapterNumber(targetChapter);
-      setSelectedVerse(null);
+      selectChapter(selectedBook, targetChapter);
       return;
     }
 
     const adjacentBook = books[bookIndex + direction];
     if (!adjacentBook) return;
 
-    setBookSlug(adjacentBook.slug);
-    setChapterNumber(direction === 1 ? 1 : adjacentBook.chapterCount);
-    setSelectedVerse(null);
+    selectChapter(
+      adjacentBook,
+      direction === 1 ? 1 : adjacentBook.chapterCount,
+    );
   };
 
   const searchPanelOpen = searchText.trim().length > 0;
@@ -294,54 +421,52 @@ export default function Home() {
       </header>
 
       <div className="workspace">
-        <aside aria-label="Biblioteca de libros" className="book-rail">
-          <div className="rail-heading">
-            <div>
-              <p className="eyebrow">Tu biblioteca</p>
-              <h2>Los libros</h2>
+        <aside aria-label="Navegación principal" className="book-rail">
+          <button
+            aria-current={!readingChapter ? "page" : undefined}
+            className={`home-nav${!readingChapter ? " is-active" : ""}`}
+            onClick={goHome}
+            type="button"
+          >
+            <House size={18} aria-hidden="true" />
+            <span>Inicio</span>
+          </button>
+          <section aria-label="Últimos 15 capítulos consultados" className="recent-section">
+            <div className="recent-heading">
+              <History size={16} aria-hidden="true" />
+              <h2>Últimos 15 capítulos</h2>
             </div>
-            <span className="book-total">{library.totals.books}</span>
-          </div>
-          <div className="book-groups">
-            {groupedBooks.map((testament) => (
-              <section
-                className={`testament-group testament-${testament.key.toLowerCase()}`}
-                key={testament.key}
-              >
-                <h3>{testament.label}</h3>
-                {testament.genres.map((genre, genreIndex) => (
-                  <div
-                    className="genre-group"
-                    data-tone={genreIndex % 6}
-                    key={genre}
-                  >
-                    <h4>{genre}</h4>
-                    <ul>
-                      {books
-                        .filter(
-                          (book) =>
-                            book.testament === testament.key && book.genre === genre,
-                        )
-                        .map((book) => (
-                          <li key={book.slug}>
-                            <button
-                              aria-label={`${book.name}, ${book.chapterCount} capítulos`}
-                              aria-current={book.slug === bookSlug ? "page" : undefined}
-                              className={`book-link${book.slug === bookSlug ? " is-active" : ""}`}
-                              onClick={() => selectBook(book)}
-                              type="button"
-                            >
-                              <span>{book.name}</span>
-                              <span className="book-link-count">{book.chapterCount}</span>
-                            </button>
-                          </li>
-                        ))}
-                    </ul>
-                  </div>
-                ))}
-              </section>
-            ))}
-          </div>
+            {recentStorageError && (
+              <p className="recent-storage-error" role="status">
+                {recentStorageError}
+              </p>
+            )}
+            {recentChapters.length > 0 ? (
+              <ol className="recent-list">
+                {recentChapters.map((recent) => {
+                  const book = books.find((candidate) => candidate.slug === recent.slug);
+                  if (!book) return null;
+                  return (
+                    <li key={`${recent.slug}-${recent.chapter}`}>
+                      <button
+                        aria-label={`Abrir ${book.name}, capítulo ${recent.chapter}`}
+                        className="recent-link"
+                        onClick={() => selectChapter(book, recent.chapter)}
+                        type="button"
+                      >
+                        <span className="recent-reference">
+                          {book.name} <span>{recent.chapter}</span>
+                        </span>
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="recent-empty">Los capítulos que leas aparecerán aquí.</p>
+            )}
+          </section>
           <div className="rail-footer">
             <span className="source-dot" />
             Reina-Valera · {library.totals.chapters.toLocaleString("es")}
@@ -351,68 +476,6 @@ export default function Home() {
 
         <section className="reading-area">
           <div className="reader-toolbar">
-            <div className="mobile-book-picker">
-              <button
-                aria-expanded={mobileBooksOpen}
-                aria-controls="mobile-book-list"
-                className="mobile-book-trigger"
-                onClick={() => setMobileBooksOpen((open) => !open)}
-                type="button"
-              >
-                <BookOpen size={17} />
-                <span>Libros</span>
-                <ChevronDown
-                  className={mobileBooksOpen ? "chevron-open" : ""}
-                  size={16}
-                />
-              </button>
-              {mobileBooksOpen && (
-                <div className="mobile-book-menu" id="mobile-book-list">
-                  {groupedBooks.map((testament) => (
-                    <section
-                      className={`mobile-testament testament-${testament.key.toLowerCase()}`}
-                      key={testament.key}
-                    >
-                      <h3>{testament.label}</h3>
-                      {testament.genres.map((genre, genreIndex) => (
-                        <div
-                          className="mobile-genre"
-                          data-tone={genreIndex % 6}
-                          key={genre}
-                        >
-                          <h4>{genre}</h4>
-                          {books
-                            .filter(
-                              (book) =>
-                                book.testament === testament.key &&
-                                book.genre === genre,
-                            )
-                            .map((book) => (
-                              <button
-                                aria-label={`${book.name}, ${book.chapterCount} capítulos`}
-                                aria-current={
-                                  book.slug === bookSlug ? "page" : undefined
-                                }
-                                className={
-                                  book.slug === bookSlug
-                                    ? "mobile-book-button is-active"
-                                    : "mobile-book-button"
-                                }
-                                key={book.slug}
-                                onClick={() => selectBook(book)}
-                                type="button"
-                              >
-                                <span>{book.name}</span>
-                                <span className="book-link-count">{book.chapterCount}</span>
-                              </button>
-                            ))}
-                        </div>
-                      ))}
-                    </section>
-                  ))}
-                </div>
-              )}
-            </div>
             <label className="search-field">
               <Search size={19} strokeWidth={1.9} aria-hidden="true" />
               <span className="sr-only">Buscar en todos los versículos</span>
@@ -514,6 +577,77 @@ export default function Home() {
             )}
           </div>
 
+          {!readingChapter ? (
+            <section aria-label="Libros de la Biblia" className="dashboard-home">
+              <div className="dashboard-heading">
+                <div>
+                  <p className="eyebrow">Tu biblioteca</p>
+                  <h1>Encuentra tu próximo capítulo</h1>
+                  <p>Explora los 66 libros de la Biblia Reina-Valera.</p>
+                </div>
+                <span className="dashboard-book-total">
+                  <BookOpen size={17} aria-hidden="true" />
+                  {library.totals.books} libros
+                </span>
+              </div>
+              <div className="testament-directory">
+                {groupedBooks.map((testament) => (
+                  <section
+                    aria-labelledby={`testament-${testament.key}`}
+                    className={`directory-testament testament-${testament.key.toLowerCase()}`}
+                    key={testament.key}
+                  >
+                    <header className="directory-testament-heading">
+                      <div>
+                        <p>{testament.key === "AT" ? "39 libros" : "27 libros"}</p>
+                        <h2 id={`testament-${testament.key}`}>
+                          {testament.label}
+                        </h2>
+                      </div>
+                      <span aria-hidden="true">
+                        {testament.key === "AT" ? "AT" : "NT"}
+                      </span>
+                    </header>
+                    <div className="directory-genres">
+                      {testament.genres.map((genre, genreIndex) => (
+                        <section
+                          className="directory-genre genre-group"
+                          data-tone={genreIndex % 6}
+                          key={genre}
+                        >
+                          <h3>{genre}</h3>
+                          <div className="directory-book-grid">
+                            {books
+                              .filter(
+                                (book) =>
+                                  book.testament === testament.key &&
+                                  book.genre === genre,
+                              )
+                              .map((book) => (
+                                <button
+                                  aria-label={`${book.name}, ${book.chapterCount} capítulos. Elegir capítulo`}
+                                  className="directory-book"
+                                  key={book.slug}
+                                  onClick={() => selectBook(book)}
+                                  type="button"
+                                >
+                                  <span>{book.name}</span>
+                                  <span className="directory-book-count">
+                                    {book.chapterCount}{" "}
+                                    {book.chapterCount === 1 ? "capítulo" : "capítulos"}
+                                  </span>
+                                </button>
+                              ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </section>
+          ) : (
+          <>
           <p aria-atomic="true" aria-live="polite" className="sr-only">
             {chapterLoading
               ? `Cargando ${selectedBook.name}, capítulo ${chapterNumber}`
@@ -522,6 +656,10 @@ export default function Home() {
                 : `${selectedBook.name}, capítulo ${chapterNumber}`}
           </p>
           <div className="reader-content">
+            <button className="back-to-books" onClick={returnToBooks} type="button">
+              <ArrowLeft size={17} aria-hidden="true" />
+              Volver a los libros
+            </button>
             <div className="reading-intro">
               <div className="reading-heading">
                 <span className="chapter-kicker">
@@ -529,7 +667,7 @@ export default function Home() {
                     ? "Antiguo Testamento"
                     : "Nuevo Testamento"}
                 </span>
-                <h1>
+                <h1 ref={chapterHeadingRef} tabIndex={-1}>
                   {selectedBook.name}
                   <span>{chapterNumber}</span>
                 </h1>
@@ -578,10 +716,7 @@ export default function Home() {
                     aria-current={chapter === chapterNumber ? "true" : undefined}
                     className={chapter === chapterNumber ? "chapter-chip is-active" : "chapter-chip"}
                     key={chapter}
-                    onClick={() => {
-                      setChapterNumber(chapter);
-                      setSelectedVerse(null);
-                    }}
+                    onClick={() => selectChapter(selectedBook, chapter)}
                     type="button"
                   >
                     {chapter}
@@ -631,8 +766,73 @@ export default function Home() {
               )}
             </article>
           </div>
+          </>
+          )}
         </section>
       </div>
+      <dialog
+        aria-labelledby="book-chapters-title"
+        className="chapter-dialog"
+        onCancel={() => setChapterDialogBook(null)}
+        onClose={() => setChapterDialogBook(null)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            setChapterDialogBook(null);
+          }
+        }}
+        ref={chapterDialogRef}
+      >
+        <div className="dialog-grip" aria-hidden="true" />
+        <header className="chapter-dialog-heading">
+          <div>
+            <p className="eyebrow">
+              {chapterDialogBook?.testament === "NT"
+                ? "Nuevo Testamento"
+                : "Antiguo Testamento"}
+            </p>
+            <h2 id="book-chapters-title">
+              {chapterDialogBook?.name ?? "Capítulos"}
+            </h2>
+            <p className="chapter-dialog-count">
+              {chapterDialogBook?.chapterCount ?? 0} capítulos
+            </p>
+          </div>
+          <button
+            aria-label="Cerrar selección de capítulos"
+            className="dialog-close"
+            onClick={() => setChapterDialogBook(null)}
+            type="button"
+          >
+            <X size={19} aria-hidden="true" />
+          </button>
+        </header>
+        {chapterDialogBook && (
+          <div
+            aria-label={`Capítulos de ${chapterDialogBook.name}`}
+            className="chapter-square-grid"
+            role="group"
+          >
+            {Array.from(
+              { length: chapterDialogBook.chapterCount },
+              (_, index) => {
+                const chapter = index + 1;
+                return (
+                  <button
+                    aria-label={`Capítulo ${chapter}`}
+                    className="chapter-square"
+                    data-initial-focus={chapter === 1 ? "" : undefined}
+                    key={chapter}
+                    onClick={() => selectChapter(chapterDialogBook, chapter)}
+                    type="button"
+                  >
+                    {chapter}
+                  </button>
+                );
+              },
+            )}
+          </div>
+        )}
+      </dialog>
     </main>
   );
 }

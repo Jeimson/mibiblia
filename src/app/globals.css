@@ -63,7 +63,7 @@ input:focus-visible {
   display: grid;
   height: 70px;
   align-items: center;
-  grid-template-columns: auto minmax(0, 620px) auto;
+  grid-template-columns: minmax(0, 620px) auto;
   justify-content: space-between;
   gap: clamp(14px, 2vw, 28px);
   padding: 0 34px;
@@ -96,6 +96,13 @@ input:focus-visible {
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.06em;
+}
+
+.rail-header {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  margin-bottom: 26px;
 }
 
 .topbar-note {
@@ -810,7 +817,7 @@ input:focus-visible {
   }
 
   .topbar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 14px;
     padding-right: 20px;
     padding-left: 20px;
@@ -843,18 +850,12 @@ input:focus-visible {
 @media (max-width: 680px) {
   .topbar {
     height: auto;
-    min-height: 110px;
+    min-height: 62px;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "brand note"
-      "tools tools";
-    grid-template-rows: 38px 46px;
-    gap: 8px 12px;
+    grid-template-areas: "tools note";
+    grid-template-rows: 46px;
+    gap: 0 12px;
     padding: 8px 14px;
-  }
-
-  .brand {
-    grid-area: brand;
   }
 
   .topbar-search-group {
@@ -887,7 +888,7 @@ input:focus-visible {
   }
 
   .workspace {
-    min-height: calc(100vh - 110px);
+    min-height: calc(100vh - 62px);
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -906,6 +907,12 @@ input:focus-visible {
     flex-direction: row;
     gap: 12px;
     padding: 8px 12px;
+  }
+
+  .book-rail.is-collapsed .rail-header {
+    width: auto;
+    flex: 0 0 auto;
+    margin-bottom: 0;
   }
 
   .book-rail.is-collapsed .home-nav {
@@ -1131,6 +1138,20 @@ input:focus-visible {
 .book-rail.is-collapsed .home-nav {
   justify-content: center;
   padding: 0;
+}
+
+.book-rail.is-collapsed .rail-header {
+  flex: 0 0 auto;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.book-rail.is-collapsed .brand {
+  justify-content: center;
+}
+
+.book-rail.is-collapsed .brand-name {
+  display: none;
 }
 
 .book-rail.is-collapsed .home-nav span,

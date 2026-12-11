@@ -410,12 +410,6 @@ export default function Home() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a aria-label="Lumbre, ir al inicio" className="brand" href="/">
-          <span className="brand-mark" aria-hidden="true">
-            <Feather size={20} strokeWidth={2} />
-          </span>
-          <span className="brand-name">lumbre</span>
-        </a>
         <div className="topbar-search-group">
           <button
             aria-controls="main-navigation"
@@ -543,6 +537,14 @@ export default function Home() {
           className={`book-rail${sidebarCollapsed ? " is-collapsed" : ""}`}
           id="main-navigation"
         >
+          <div className="rail-header">
+            <a aria-label="Lumbre, ir al inicio" className="brand" href="/">
+              <span className="brand-mark" aria-hidden="true">
+                <Feather size={20} strokeWidth={2} />
+              </span>
+              <span className="brand-name">lumbre</span>
+            </a>
+          </div>
           <button
             aria-label="Inicio"
             aria-current={!readingChapter ? "page" : undefined}

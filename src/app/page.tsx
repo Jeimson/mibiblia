@@ -7,7 +7,8 @@ import {
   ChevronRight,
   Feather,
   House,
-  History,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   X,
 } from "lucide-react";
@@ -69,6 +70,7 @@ export default function Home() {
   const [searchMoreError, setSearchMoreError] = useState("");
   const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
   const [readingChapter, setReadingChapter] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [chapterDialogBook, setChapterDialogBook] = useState<BibleBook | null>(null);
   const [recentChapters, setRecentChapters] = useState<RecentChapter[]>([]);
   const [recentChaptersLoaded, setRecentChaptersLoaded] = useState(false);
@@ -414,68 +416,21 @@ export default function Home() {
           </span>
           <span className="brand-name">lumbre</span>
         </a>
-        <span className="topbar-note">
-          <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
-          <span>{library.totals.books} libros para explorar</span>
-        </span>
-      </header>
-
-      <div className="workspace">
-        <aside aria-label="Navegación principal" className="book-rail">
+        <div className="topbar-search-group">
           <button
-            aria-current={!readingChapter ? "page" : undefined}
-            className={`home-nav${!readingChapter ? " is-active" : ""}`}
-            onClick={goHome}
+            aria-controls="main-navigation"
+            aria-label={sidebarCollapsed ? "Expandir menú principal" : "Contraer menú principal"}
+            aria-pressed={sidebarCollapsed}
+            className="sidebar-toggle"
+            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            title={sidebarCollapsed ? "Expandir menú" : "Contraer menú"}
             type="button"
           >
-            <House size={18} aria-hidden="true" />
-            <span>Inicio</span>
+            {sidebarCollapsed
+              ? <PanelLeftOpen size={19} aria-hidden="true" />
+              : <PanelLeftClose size={19} aria-hidden="true" />}
           </button>
-          <section aria-label="Últimos 15 capítulos consultados" className="recent-section">
-            <div className="recent-heading">
-              <History size={16} aria-hidden="true" />
-              <h2>Últimos 15 capítulos</h2>
-            </div>
-            {recentStorageError && (
-              <p className="recent-storage-error" role="status">
-                {recentStorageError}
-              </p>
-            )}
-            {recentChapters.length > 0 ? (
-              <ol className="recent-list">
-                {recentChapters.map((recent) => {
-                  const book = books.find((candidate) => candidate.slug === recent.slug);
-                  if (!book) return null;
-                  return (
-                    <li key={`${recent.slug}-${recent.chapter}`}>
-                      <button
-                        aria-label={`Abrir ${book.name}, capítulo ${recent.chapter}`}
-                        className="recent-link"
-                        onClick={() => selectChapter(book, recent.chapter)}
-                        type="button"
-                      >
-                        <span className="recent-reference">
-                          {book.name} <span>{recent.chapter}</span>
-                        </span>
-                        <ChevronRight size={15} aria-hidden="true" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <p className="recent-empty">Los capítulos que leas aparecerán aquí.</p>
-            )}
-          </section>
-          <div className="rail-footer">
-            <span className="source-dot" />
-            Reina-Valera · {library.totals.chapters.toLocaleString("es")}
-            {" "}capítulos
-          </div>
-        </aside>
-
-        <section className="reading-area">
-          <div className="reader-toolbar">
+          <div className="header-search">
             <label className="search-field">
               <Search size={19} strokeWidth={1.9} aria-hidden="true" />
               <span className="sr-only">Buscar en todos los versículos</span>
@@ -499,7 +454,6 @@ export default function Home() {
               )}
               <kbd aria-hidden="true">Ctrl K</kbd>
             </label>
-
             {searchPanelOpen && (
               <section
                 aria-label="Resultados de búsqueda"
@@ -576,7 +530,73 @@ export default function Home() {
               </section>
             )}
           </div>
+        </div>
+        <span className="topbar-note">
+          <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
+          <span>{library.totals.books} libros para explorar</span>
+        </span>
+      </header>
 
+      <div className={`workspace${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+        <aside
+          aria-label="Navegación principal"
+          className={`book-rail${sidebarCollapsed ? " is-collapsed" : ""}`}
+          id="main-navigation"
+        >
+          <button
+            aria-label="Inicio"
+            aria-current={!readingChapter ? "page" : undefined}
+            className={`home-nav${!readingChapter ? " is-active" : ""}`}
+            onClick={goHome}
+            type="button"
+          >
+            <House size={18} aria-hidden="true" />
+            <span>Inicio</span>
+          </button>
+          <section aria-label="Recientes" className="recent-section">
+            <div className="recent-heading">
+              <BookOpen size={16} aria-hidden="true" />
+              <h2>Recientes</h2>
+            </div>
+            {recentStorageError && (
+              <p className="recent-storage-error" role="status">
+                {recentStorageError}
+              </p>
+            )}
+            {recentChapters.length > 0 ? (
+              <ol className="recent-list">
+                {recentChapters.map((recent) => {
+                  const book = books.find((candidate) => candidate.slug === recent.slug);
+                  if (!book) return null;
+                  return (
+                    <li key={`${recent.slug}-${recent.chapter}`}>
+                      <button
+                        aria-label={`Abrir ${book.name}, capítulo ${recent.chapter}`}
+                        className="recent-link"
+                        onClick={() => selectChapter(book, recent.chapter)}
+                        type="button"
+                      >
+                        <span className="recent-reference">
+                          {book.name} <span>{recent.chapter}</span>
+                        </span>
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="recent-empty">Los capítulos que leas aparecerán aquí.</p>
+            )}
+          </section>
+          <div className="rail-footer">
+            <span className="source-dot" />
+            Reina-Valera · {library.totals.chapters.toLocaleString("es")}
+            {" "}capítulos
+          </div>
+        </aside>
+
+        <section className="reading-area">
           {!readingChapter ? (
             <section aria-label="Libros de la Biblia" className="dashboard-home">
               <div className="dashboard-heading">

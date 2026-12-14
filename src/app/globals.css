@@ -53,10 +53,19 @@ input:focus-visible {
 }
 
 .app-shell {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  align-items: start;
   min-height: 100vh;
+  transition: grid-template-columns 650ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.app-shell.sidebar-collapsed {
+  --rail-width: 72px;
 }
 
 .topbar {
+  grid-column: 2;
   position: sticky;
   z-index: 20;
   top: 0;
@@ -92,7 +101,7 @@ input:focus-visible {
 }
 
 .brand-name {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-google-sans), "Google Sans", Arial, sans-serif;
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.06em;
@@ -100,9 +109,9 @@ input:focus-visible {
 
 .rail-header {
   display: flex;
-  min-height: 40px;
+  min-height: 42px;
   align-items: center;
-  margin-bottom: 26px;
+  margin-bottom: 22px;
 }
 
 .topbar-note {
@@ -151,29 +160,31 @@ input:focus-visible {
 }
 
 .workspace {
+  grid-column: 2;
   display: grid;
   min-height: calc(100vh - 70px);
-  grid-template-columns: var(--rail-width) minmax(0, 1fr);
-  transition: grid-template-columns 650ms cubic-bezier(0.2, 0.75, 0.25, 1);
-}
-
-.workspace.sidebar-collapsed {
-  --rail-width: 72px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .book-rail {
-  position: sticky;
-  top: 70px;
+  position: fixed;
+  z-index: 25;
+  inset: 0 auto 0 0;
   display: flex;
-  height: calc(100vh - 70px);
-  min-height: 520px;
+  width: var(--rail-width);
+  height: auto;
+  min-height: 0;
   flex-direction: column;
-  padding: 28px 18px 16px 24px;
+  padding: 14px 18px 16px 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
   border-right: 1px solid rgba(29, 48, 45, 0.08);
   background: #f8faf7;
-  font-family: var(--font-roboto), Roboto, "Segoe UI", sans-serif;
-  font-size: 10px;
-  transition: padding 650ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  font-family: var(--font-google-sans), "Google Sans", Arial, sans-serif;
+  font-size: 12px;
+  transition:
+    width 650ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    padding 650ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
 .eyebrow,
@@ -234,7 +245,7 @@ input:focus-visible {
   padding: 8px;
   border-top: 1px solid var(--line);
   color: #83908a;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .source-dot {
@@ -247,7 +258,7 @@ input:focus-visible {
 
 .reading-area {
   min-width: 0;
-  padding: 25px clamp(22px, 5vw, 74px) 72px;
+  padding: 25px 34px 72px;
 }
 
 .search-field {
@@ -473,7 +484,7 @@ input:focus-visible {
   gap: 13px;
   margin: 0;
   color: var(--green-dark);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
   font-size: clamp(36px, 5vw, 53px);
   font-weight: 700;
   letter-spacing: -0.055em;
@@ -653,7 +664,7 @@ input:focus-visible {
 .chapter-state h2 {
   margin: 0;
   color: var(--green-dark);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
   font-size: 24px;
   font-weight: 700;
 }
@@ -784,7 +795,7 @@ input:focus-visible {
 .fatal-error h1 {
   margin: 12px 0;
   color: var(--green-dark);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
   font-size: clamp(30px, 6vw, 44px);
   font-weight: 700;
 }
@@ -817,6 +828,7 @@ input:focus-visible {
   }
 
   .topbar {
+    padding-left: 20px;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 14px;
     padding-right: 20px;
@@ -838,8 +850,8 @@ input:focus-visible {
   }
 
   .reading-area {
-    padding-right: 28px;
-    padding-left: 28px;
+    padding-right: 20px;
+    padding-left: 20px;
   }
 
   .reader-content {
@@ -848,6 +860,16 @@ input:focus-visible {
 }
 
 @media (max-width: 680px) {
+  .app-shell,
+  .app-shell.sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topbar,
+  .workspace {
+    grid-column: 1;
+  }
+
   .topbar {
     height: auto;
     min-height: 62px;
@@ -889,15 +911,17 @@ input:focus-visible {
 
   .workspace {
     min-height: calc(100vh - 62px);
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .book-rail {
     position: relative;
+    inset: auto;
+    width: auto;
     top: auto;
     display: flex;
     height: auto;
     min-height: auto;
+    overflow: visible;
     padding: 12px 17px;
     border-right: 0;
     border-bottom: 1px solid rgba(29, 48, 45, 0.08);
@@ -926,7 +950,7 @@ input:focus-visible {
   }
 
   .reading-area {
-    padding: 16px 17px 48px;
+    padding: 16px 17px 48px 14px;
   }
 
   .search-field {
@@ -1024,14 +1048,14 @@ input:focus-visible {
   width: 100%;
   min-height: 46px;
   align-items: center;
-  gap: 11px;
-  padding: 0 13px;
+  gap: 12px;
+  padding: 0 10px;
   border: 0;
   border-radius: 12px;
   background: transparent;
   color: #53665c;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   text-align: left;
   transition: background-color 140ms ease, color 140ms ease;
@@ -1054,15 +1078,20 @@ input:focus-visible {
 .recent-heading {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 8px 12px;
+  gap: 12px;
+  padding: 0 10px 12px;
   color: var(--green);
+}
+
+.home-nav > svg,
+.recent-heading > svg {
+  flex: 0 0 18px;
 }
 
 .recent-heading h2 {
   margin: 0;
   color: #53665c;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1070,7 +1099,7 @@ input:focus-visible {
   display: grid;
   gap: 4px;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 32px;
   list-style: none;
 }
 
@@ -1087,7 +1116,7 @@ input:focus-visible {
   background: transparent;
   color: #53665c;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 12px;
   text-align: left;
   transition: background-color 140ms ease, color 140ms ease;
 }
@@ -1120,7 +1149,7 @@ input:focus-visible {
   margin: 0;
   padding: 0 9px;
   color: #7a8980;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -1191,7 +1220,7 @@ input:focus-visible {
 .dashboard-heading h1 {
   margin: 8px 0 7px;
   color: var(--green-dark);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
   font-size: clamp(32px, 4vw, 46px);
   font-weight: 700;
   letter-spacing: -0.045em;
@@ -1254,7 +1283,7 @@ input:focus-visible {
 .directory-testament-heading h2 {
   margin: 0;
   color: var(--green-dark);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
   font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -1332,6 +1361,7 @@ input:focus-visible {
   max-width: 100%;
   overflow: hidden;
   color: var(--genre-ink);
+  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
   font-size: 13px;
   font-weight: 650;
   text-overflow: ellipsis;
@@ -1400,7 +1430,7 @@ input:focus-visible {
 .chapter-dialog-heading h2 {
   margin: 5px 0 3px;
   color: var(--green-dark);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -1502,7 +1532,7 @@ input:focus-visible {
   }
 
   .recent-heading {
-    padding: 0 5px 7px;
+    padding: 0 10px 7px;
   }
 
   .recent-list {
@@ -1543,24 +1573,26 @@ input:focus-visible {
   }
 
   .chapter-dialog {
-    width: 100%;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
     max-width: none;
-    max-height: min(84vh, 760px);
-    margin: auto 0 0;
-    padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
-    border-right: 0;
-    border-bottom: 0;
-    border-left: 0;
-    border-radius: 25px 25px 0 0;
+    max-height: none;
+    margin: 0;
+    padding:
+      calc(18px + env(safe-area-inset-top))
+      calc(18px + env(safe-area-inset-right))
+      calc(18px + env(safe-area-inset-bottom))
+      calc(18px + env(safe-area-inset-left));
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .dialog-grip {
-    display: block;
-    width: 38px;
-    height: 4px;
-    margin: 0 auto 15px;
-    border-radius: 5px;
-    background: #d9e2da;
+    display: none;
   }
 
   .chapter-dialog-heading {

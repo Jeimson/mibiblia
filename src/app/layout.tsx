@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
-import { Google_Sans, Roboto } from "next/font/google";
+import { Calistoga, Google_Sans, Roboto } from "next/font/google";
 import "./globals.css";
+
+const calistoga = Calistoga({
+  variable: "--font-calistoga",
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  display: "swap",
+});
 
 const googleSans = Google_Sans({
   variable: "--font-google-sans",
@@ -28,7 +35,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${googleSans.variable} ${roboto.variable}`}>
+    <html
+      lang="es"
+      className={`${calistoga.variable} ${googleSans.variable} ${roboto.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

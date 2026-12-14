@@ -408,7 +408,7 @@ export default function Home() {
     : null;
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <header className="topbar">
         <div className="topbar-search-group">
           <button
@@ -531,7 +531,7 @@ export default function Home() {
         </span>
       </header>
 
-      <div className={`workspace${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+      <div className="workspace">
         <aside
           aria-label="Navegación principal"
           className={`book-rail${sidebarCollapsed ? " is-collapsed" : ""}`}

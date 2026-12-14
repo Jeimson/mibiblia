@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Calistoga, Google_Sans, Roboto } from "next/font/google";
+import { Google_Sans, Playfair_Display, Roboto } from "next/font/google";
 import "./globals.css";
 
-const calistoga = Calistoga({
-  variable: "--font-calistoga",
+const playfairDisplay = Playfair_Display({
+  variable: "--font-playfair-display",
   subsets: ["latin", "latin-ext"],
-  weight: "400",
+  weight: ["400", "700"],
   display: "swap",
 });
 
@@ -37,7 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${calistoga.variable} ${googleSans.variable} ${roboto.variable}`}
+      className={`${playfairDisplay.variable} ${googleSans.variable} ${roboto.variable}`}
     >
       <body>{children}</body>
     </html>

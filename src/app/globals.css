@@ -484,7 +484,7 @@ input:focus-visible {
   gap: 13px;
   margin: 0;
   color: var(--green-dark);
-  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-size: clamp(36px, 5vw, 53px);
   font-weight: 700;
   letter-spacing: -0.055em;
@@ -493,9 +493,9 @@ input:focus-visible {
 
 .reading-heading h1 span {
   color: #99aa9d;
-  font-family: var(--sans);
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-size: 23px;
-  font-weight: 450;
+  font-weight: 400;
   letter-spacing: -0.035em;
 }
 
@@ -664,7 +664,7 @@ input:focus-visible {
 .chapter-state h2 {
   margin: 0;
   color: var(--green-dark);
-  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-size: 24px;
   font-weight: 700;
 }
@@ -795,7 +795,7 @@ input:focus-visible {
 .fatal-error h1 {
   margin: 12px 0;
   color: var(--green-dark);
-  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-size: clamp(30px, 6vw, 44px);
   font-weight: 700;
 }
@@ -1140,6 +1140,7 @@ input:focus-visible {
 .recent-reference > span {
   margin-left: 4px;
   color: var(--green);
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1220,7 +1221,7 @@ input:focus-visible {
 .dashboard-heading h1 {
   margin: 8px 0 7px;
   color: var(--green-dark);
-  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-size: clamp(32px, 4vw, 46px);
   font-weight: 700;
   letter-spacing: -0.045em;
@@ -1283,7 +1284,7 @@ input:focus-visible {
 .directory-testament-heading h2 {
   margin: 0;
   color: var(--green-dark);
-  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -1361,7 +1362,7 @@ input:focus-visible {
   max-width: 100%;
   overflow: hidden;
   color: var(--genre-ink);
-  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-size: 13px;
   font-weight: 650;
   text-overflow: ellipsis;
@@ -1430,7 +1431,7 @@ input:focus-visible {
 .chapter-dialog-heading h2 {
   margin: 5px 0 3px;
   color: var(--green-dark);
-  font-family: var(--font-calistoga), "Calistoga", Georgia, serif;
+  font-family: var(--font-playfair-display), "Playfair Display", Georgia, serif;
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.035em;
